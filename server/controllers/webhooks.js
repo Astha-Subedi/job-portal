@@ -1,34 +1,30 @@
 import { Svix, Webhook } from "svix";
-import User from ".../models/User.js";
+import User from "../models/User.js";
 
-//API clerk functon to manage Clerk User with database
+// API Clerk function to manage Clerk User with database
 const clerkWebhooks = async (req, res) => {
   try {
-    //create a svix instance with clerk webhook secret
-    {
-      /*Svix is the webhook management infrastructure that Clerk uses to handle, deliver, and manage webhooks securely and efficiently.
- It provides features like automatic retries with exponential backoff to ensure reliable delivery, message signing for security, and a dashboard for monitoring and debugging webhook logs */
-    }
-    const whook = new Webhook(process.nextTick.CLERK_WEBHOOK_SECREAT);
+    const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
 
-    //verify Headers
-    await whook.verify(JSON.stringify(req.body), {
-      "svix-id": req.headers[Svix - id],
-      "svix-timestamp": req.headers[Svix - timestamp],
-      "svix-signature": req.headers[Svix - signature],
-    });
+    // verify Headers
+    const payload = JSON.stringify(req.body);
+    const headers = {
+      "svix-id": req.headers["svix-id"],
+      "svix-timestamp": req.headers["svix-timestamp"],
+      "svix-signature": req.headers["svix-signature"],
+    };
 
-    // Getting data from requrst body
+    await whook.verify(payload, headers);
+
+    // Getting data from request body
     const { data, type } = req.body;
-
-    //switch case for different events
 
     switch (type) {
       case "user.created": {
         const userData = {
           _id: data.id,
-          email: data.email_address[0].email_address,
-          name: data.first_name + " " + data.last_name,
+          email: data.email_addresses[0].email_address,
+          name: `${data.first_name} ${data.last_name}`,
           image: data.image_url,
           resume: "",
         };
@@ -40,8 +36,8 @@ const clerkWebhooks = async (req, res) => {
       case "user.updated": {
         const userData = {
           _id: data.id,
-          email: data.email_address[0].email_address,
-          name: data.first_name + " " + data.last_name,
+          email: data.email_addresses[0].email_address,
+          name: `${data.first_name} ${data.last_name}`,
           image: data.image_url,
         };
         await User.findByIdAndUpdate(data.id, userData);
@@ -56,6 +52,7 @@ const clerkWebhooks = async (req, res) => {
       }
 
       default:
+        res.json({}); // no-op
         break;
     }
   } catch (error) {
@@ -63,3 +60,5 @@ const clerkWebhooks = async (req, res) => {
     res.json({ success: false, message: "Webhooks error" });
   }
 };
+
+export default clerkWebhooks;
