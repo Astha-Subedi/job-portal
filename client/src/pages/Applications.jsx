@@ -1,13 +1,51 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer"; // ✅ added missing import
-import { assets, jobsApplied } from "../assets/assets";
+import { assets } from "../assets/assets";
 import moment from "moment";
+import { AppContext } from "../context/AppContext";
+import axios from "axios";
 
 const Application = () => {
+  const { user } = useUser();
+  const { getToken } = useAuth();
   const [isEdit, setIsEdit] = useState(false);
   const [resume, setResume] = useState(null);
+  const {
+    backendUrl,
+    userData,
+    userApplications,
+    fetchUSerData,
+    fetchUserApplication,
+  } = useContext(AppContext);
+  const updateResume = async () => {
+    try {
+      const formData = new FormData();
+      formData.append("resume", resume);
+      const token = await getToken();
+      const { data } = await axios.post(
+        backendUrl + "/api/users/update-resume",
+        formData,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (data.success) {
+        toast.success(data.message);
+        await fetchUSerData();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
+    }
+    setIsEdit(false);
+    setResume(null);
+  };
 
+  useEffect(() => {
+    if (user) {
+      fetchUserApplication();
+    }
+  }, [user]);
   return (
     <>
       <Navbar />
@@ -15,14 +53,14 @@ const Application = () => {
         {/* Resume Section */}
         <h2 className="text-2xl font-semibold mb-4">Your Resume</h2>
         <div className="flex gap-3 mb-8">
-          {isEdit ? (
+          {isEdit || (userData && userData.resume === "") ? (
             <>
               <label
                 className="flex items-center gap-2 cursor-pointer"
                 htmlFor="resumeUpload"
               >
                 <p className="bg-blue-500 hover:bg-blue-600 text-white font-medium px-5 py-2 rounded-lg shadow-sm transition duration-200">
-                  Select Resume
+                  {resume ? resume.name : "Select Resume"}
                 </p>
                 <input
                   id="resumeUpload"
@@ -38,7 +76,7 @@ const Application = () => {
                 />
               </label>
               <button
-                onClick={(e) => setIsEdit(false)}
+                onClick={updateResume}
                 className="bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg px-6 py-2 shadow-sm transition duration-200"
               >
                 Save
@@ -47,8 +85,9 @@ const Application = () => {
           ) : (
             <div className="flex gap-3">
               <a
+                target="_blank"
+                href={userData.resume}
                 className="bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg px-6 py-2 flex items-center justify-center shadow-sm transition duration-200"
-                href=""
               >
                 Resume
               </a>
@@ -80,37 +119,40 @@ const Application = () => {
               </tr>
             </thead>
             <tbody>
-              {jobsApplied.map((job, index) => (
-                <tr
-                  key={index}
-                  className="hover:bg-gray-50 transition duration-150"
-                >
-                  <td className="py-3 px-4 flex items-center gap-2 border-b">
-                    <img className="w-8 h-8 rounded" src={job.logo} alt="" />
-                    {job.company}
-                  </td>
-                  <td className="py-3 px-4 border-b">{job.title}</td>
-                  <td className="py-3 px-4 border-b max-sm:hidden">
-                    {job.location}
-                  </td>
-                  <td className="py-3 px-4 border-b max-sm:hidden">
-                    {moment(job.date).format("ll")}
-                  </td>
-                  <td className="py-3 px-4 border-b">
-                    <span
-                      className={` ${
-                        job.status === "Accepted"
-                          ? "bg-green-100"
-                          : job.status === "Rejected"
-                          ? "bg-red-100"
-                          : "bg-blue-100"
-                      } px-4 py-1.5 rounded`}
-                    >
-                      {job.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {userApplications.map((job, index) =>
+                true ? (
+                  <tr key={index}>
+                    <td className="py-3 px-4 flex items-center gap-2 border-b">
+                      <img
+                        className="w-8 h-8 rounded"
+                        src={job.companyId.image}
+                        alt=""
+                      />
+                      {job.companyId.name}
+                    </td>
+                    <td className="py-3 px-4 border-b">{job.jobId.title}</td>
+                    <td className="py-2 px-4 border-b max-sm:hidden">
+                      {job.jobId.location}
+                    </td>
+                    <td className="py-2 px-4 border-b max-sm:hidden">
+                      {moment(job.date).format("ll")}
+                    </td>
+                    <td className="py-2 px-4 border-b">
+                      <span
+                        className={` ${
+                          job.status === "Accepted"
+                            ? "bg-green-100"
+                            : job.status === "Rejected"
+                            ? "bg-red-100"
+                            : "bg-blue-100"
+                        } px-4 py-1.5 rounded`}
+                      >
+                        {job.status}
+                      </span>
+                    </td>
+                  </tr>
+                ) : null
+              )}
             </tbody>
           </table>
         </div>

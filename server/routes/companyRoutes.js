@@ -8,9 +8,9 @@ import {
   loginCompany,
   postJob,
   registerCompany,
-} from "../controllers/companyController";
-import upload from "../config/multer";
-import { protectCompany } from "../middleware/authMiddleware";
+} from "../controllers/companyController.js";
+import upload from "../config/multer.js";
+import { protectCompany } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 

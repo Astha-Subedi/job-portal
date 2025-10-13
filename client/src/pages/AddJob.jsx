@@ -1,18 +1,45 @@
-import React, { useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import { useState } from "react";
 import { useRef } from "react";
 import "quill/dist/quill.snow.css";
 import { JobCategories, JobLocations } from "../assets/assets";
 import Quill from "quill";
+import axios from "axios";
+import { AppContext } from "../context/AppContext";
+import { toast } from "react-toastify";
 
 const AddJob = () => {
   const [title, setTitle] = useState("");
-  const [location, setLocation] = useState("");
-  const [category, setCategory] = useState("");
-  const [level, setLevel] = useState("");
-  const [salary, setSalary] = useState("");
+  const [location, setLocation] = useState("banglore");
+  const [category, setCategory] = useState("programming");
+  const [level, setLevel] = useState("biginnerlevel");
+  const [salary, setSalary] = useState("0");
   const editorRef = useRef(null);
   const quillRef = useRef(null);
+  const { backendUrl, companyToken } = useContext(AppContext);
+
+  const onSubmitHandler = async (e) => {
+    e.preventDefault();
+    try {
+      const description = quillRef.current.root.innerHTML;
+      const { data } = await axios.post(
+        backendUrl + "/api/company/post-jobs",
+        { title, description, location, salary, category, level },
+        { headers: { token: companyToken } }
+      );
+
+      if (data.success) {
+        toast.success(data.message);
+        setTitle("");
+        setSalary(0);
+        quillRef.current.root.innerHTML = "";
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
 
   useEffect(() => {
     // Initiate Quill only once
@@ -24,7 +51,10 @@ const AddJob = () => {
   }, []);
 
   return (
-    <form className="container p-4 flex flex-col w-full items-start gap-3">
+    <form
+      onSubmit={onSubmitHandler}
+      className="container p-4 flex flex-col w-full items-start gap-3"
+    >
       <div className="w-full">
         <p className="mb-2">
           Job Title
@@ -83,14 +113,17 @@ const AddJob = () => {
       </div>
       <div>
         <p className="mb-2">Job Salary</p>
-        <input min={0}
+        <input
+          min={0}
           className="  w-full  px-3 py-2 border-gray-300 rounded sm:max-w-[120"
           onChange={(e) => setSalary(e.target.value)}
           type="Number"
           placeholder="2500"
         />
       </div>
-      <button className="w-28 py-3 mt-4 bg-black text-white rounded">ADD</button>
+      <button className="w-28 py-3 mt-4 bg-black text-white rounded">
+        ADD
+      </button>
     </form>
   );
 };

@@ -2,6 +2,7 @@ import { assets } from "../assets/assets";
 import React, { useRef, useState, useEffect, useContext } from "react";
 import { AppContext } from "../context/AppContext";
 
+
 const Hero = () => {
   const { setSearchFilter, setIsSearch } = useContext(AppContext);
 

@@ -10,20 +10,28 @@ import ViewApplication from "./pages/ViewApplication.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import ManageJobs from "./pages/ManageJobs.jsx";
 import "quill/dist/quill.snow.css";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 
 const App = () => {
-  const { showRecruiterLogin } = useContext(AppContext); // now works
+  const { showRecruiterLogin, companyToken } = useContext(AppContext); // now works
   return (
     <div>
       {showRecruiterLogin && <RecruiterLogin />}
+      <ToastContainer />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/apply-job/:id" element={<ApplyJob />} />
         <Route path="/applications" element={<Applications />} />
         <Route path="/dashboard" element={<Dashboard />}>
-          <Route path="add-job" element={<AddJob />} />
-          <Route path="manage-jobs" element={<ManageJobs />} />
-          <Route path="view-applications" element={<ViewApplication />} />
+          {companyToken ? (
+            <>
+              <Route path="add-job" element={<AddJob />} />
+              <Route path="manage-jobs" element={<ManageJobs />} />
+              <Route path="view-applications" element={<ViewApplication />} />
+            </>
+          ) : null}
         </Route>
       </Routes>
     </div>

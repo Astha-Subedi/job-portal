@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import { assets } from "../assets/assets";
 import Loading from "../components/Loading";
@@ -7,28 +7,82 @@ import Navbar from "../components/Navbar";
 import kconvert from "k-convert";
 import moment from "moment";
 import JobCard from "../components/JobCard";
+import { toast } from "react-toastify";
+import axios from "axios";
+import { useAuth } from "@clerk/clerk-react";
 
 const ApplyJob = () => {
   const { id } = useParams();
+  const { getToken } = useAuth();
+  const navigate = useNavigate();
   const [JobData, setJobData] = useState(null);
-  const { jobs } = useContext(AppContext);
+  const [isAlreadyApplied, setIsAlreadyApplied] = useState(false);
+  const {
+    jobs,
+    backendUrl,
+    userData,
+    userApplications,
+    fetchUserApplications,
+  } = useContext(AppContext);
 
   const fetchJob = async () => {
-    const data = jobs.filter((job) => String(job._id) === String(id));
-    if (data.length !== 0) {
-      setJobData(data[0]);
-      console.log("Fetched Job:", data[0]);
-    } else {
-      console.log("No job found with ID:", id);
+    try {
+      const { data } = await axios.get(backendUrl + `/api/jobs/${id}`);
+      if (data.success) {
+        setJobData(data.job);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
-  useEffect(() => {
-    if (jobs.length > 0) {
-      fetchJob();
+  const applyHandler = async () => {
+    try {
+      if (!userData) {
+        return toast.error("login to apply jobs");
+      }
+      if (!userData.resume) {
+        navigate("/applications");
+        return toast.error("upload resume to apply");
+      }
+      const token = await getToken();
+      const { data } = await axios.post(
+        backendUrl + "/api/user/apply",
+        {
+          jobId: JobData._id,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (data.success) {
+        toast.success(data.message);
+        fetchUserApplications();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
     }
-  }, [id, jobs]);
+  };
 
+  // checked already applied function
+  const checkeAlreadApplied = () => {
+    const hasApplied = userApplications.some(
+      (item) => item.jobId._id === JobData._id
+    );
+    setIsAlreadyApplied(hasApplied);
+  };
+
+  useEffect(() => {
+    fetchJob();
+  }, [id]);
+
+  useEffect(() => {
+    if (userApplications.length > 0 && JobData) {
+      checkeAlreadApplied();
+    }
+  }, [JobData, userApplications, id]);
   return JobData ? (
     <div>
       <Navbar />
@@ -78,8 +132,11 @@ const ApplyJob = () => {
 
             {/* Right Section */}
             <div className="flex flex-col justify-center text-end text-sm max-md:mx-auto max-md:text-center">
-              <button className="bg-blue-600 hover:bg-blue-700 transition p-2.5 px-10 text-white font-medium rounded-lg shadow">
-                Apply Now
+              <button
+                onClick={applyHandler}
+                className="bg-blue-600 hover:bg-blue-700 transition p-2.5 px-10 text-white font-medium rounded-lg shadow"
+              >
+                {isAlreadyApplied ? "Already Applied" : "Apply Now"}
               </button>
               <p className="mt-2 text-gray-600 text-xs md:text-sm">
                 Posted {moment(JobData.date).fromNow()}
@@ -97,12 +154,15 @@ const ApplyJob = () => {
               dangerouslySetInnerHTML={{ __html: JobData.description }}
             />
             <div className="mt-6 flex justify-center md:justify-start">
-              <button className="bg-blue-600 hover:bg-blue-700 transition p-3 px-10 text-white font-medium rounded-lg shadow">
-                Apply Now
+              <button
+                onClick={applyHandler}
+                className="bg-blue-600 hover:bg-blue-700 transition p-3 px-10 text-white font-medium rounded-lg shadow"
+              >
+                {isAlreadyApplied ? "Already Applied" : "Apply Now"}
               </button>
             </div>
             <div>
-              {/*more job */}
+              {/* Right section more job */}
               <div className="w-full lg:w-1/2 mt-8 lg:mt-0 lg:ml-8 space-y-5">
                 <h2>More jobs from {JobData.companyId.name}</h2>
                 {jobs
@@ -111,7 +171,17 @@ const ApplyJob = () => {
                       job._id !== JobData._id &&
                       job.companyId._id === JobData.companyId._id
                   )
-                  .filter((job) => true)
+                  .filter((job) => {
+                    // set of appplied job ID
+                    const appliedJobsIds = new Set(
+                      userApplications.map(
+                        (app) => app.JobId && app.jobId && app.jobId._id
+                      )
+                    );
+
+                    // return true if user has not applied for fjob
+                    return !appliedJobsIds.has(job._id);
+                  })
                   .slice(0, 4)
                   .map((job, index) => (
                     <JobCard key={index} job={job} />
@@ -120,7 +190,6 @@ const ApplyJob = () => {
             </div>
           </div>
         </div>
-        <footer></footer>
       </div>
     </div>
   ) : (
