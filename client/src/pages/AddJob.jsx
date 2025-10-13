@@ -12,7 +12,7 @@ const AddJob = () => {
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("banglore");
   const [category, setCategory] = useState("programming");
-  const [level, setLevel] = useState("biginnerlevel");
+  const [level, setLevel] = useState("Biginner Level");
   const [salary, setSalary] = useState("0");
   const editorRef = useRef(null);
   const quillRef = useRef(null);
@@ -115,9 +115,10 @@ const AddJob = () => {
         <p className="mb-2">Job Salary</p>
         <input
           min={0}
-          className="  w-full  px-3 py-2 border-gray-300 rounded sm:max-w-[120"
+          value={salary}
+          className="  w-full  px-3 py-2 border-gray-300 rounded sm:max-w-[120px]"
           onChange={(e) => setSalary(e.target.value)}
-          type="Number"
+          type="number"
           placeholder="2500"
         />
       </div>

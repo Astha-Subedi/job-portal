@@ -109,29 +109,30 @@ export const getCompanyJobApplicants = async (req, res) => {
       .populate("userId", "name image resume")
       .populate("jobId", "title location category level salary")
       .exec();
-    return res.json({ sucess: true, applications });
+    return res.json({ success: true, applications });
   } catch (error) {
     res.json({ success: false, message: error.message });
   }
 };
 
 //get company posted jobs
-export const getCompanyPostedJobs = async (req, res) => {};
-try {
-  const comapnyId = req.company.req.company._id;
-  const jobs = await Job.find({ companyId });
-  // adding no of applicant info in data
-  const jobsData = await Promise.all(
-    jobs.map(async (jobs) => {
-      const applicants = await JobApplication.find({ jobId: job._id });
-      return { ...job.toObject(), applicants: applicants.length };
-    })
-  );
+export const getCompanyPostedJobs = async (req, res) => {
+  try {
+    const comapnyId = req.company._id;
+    const jobs = await Job.find({ companyId });
+    // adding no of applicant info in data
+    const jobsData = await Promise.all(
+      jobs.map(async (job) => {
+        const applicants = await JobApplication.find({ jobId: job._id });
+        return { ...job.toObject(), applicants: applicants.length };
+      })
+    );
 
-  res.json({ success: true, jobsData });
-} catch (error) {
-  res.json({ success: false, message: error.message });
-}
+    res.json({ success: true, jobsData });
+  } catch (error) {
+    res.json({ success: false, message: error.message });
+  }
+};
 
 //Change job application status
 export const ChangeJobApplicationStatus = async (req, res) => {

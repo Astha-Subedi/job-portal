@@ -3,10 +3,9 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { useAuth, useUser } from "@clerk/clerk-react";
 
-
 export const AppContext = createContext();
 export const AppContextProvider = (Props) => {
-  const backendUrl = import.meta.env.VIET_BACKEND_URL;
+  const backendUrl = import.meta.env.VIE_BACKEND_URL;
   const { user } = useUser();
   const { getToken } = useAuth();
 
@@ -22,7 +21,7 @@ export const AppContextProvider = (Props) => {
   // function to fetch jobs
   const fetchJobs = async () => {
     try {
-      const { data } = await axios.get(backendUrl + "/api/jobs");
+      const { data } = await axios.get(backendUrl + "/api/company/jobs");
       if (data.success) {
         setJobs(data.jobs);
         console.log(data.jobs);
@@ -86,7 +85,7 @@ export const AppContextProvider = (Props) => {
   };
   useEffect(() => {
     fetchJobs();
-    const storeCompanyToken = localStorage.getItem("compsnyToken");
+    const storeCompanyToken = localStorage.getItem("companyToken");
     if (storeCompanyToken) {
       setCompanyToken(storeCompanyToken);
     }
@@ -94,7 +93,7 @@ export const AppContextProvider = (Props) => {
 
   useEffect(() => {
     if (companyToken) {
-      fetchCompanyData;
+      fetchCompanyData();
     }
   }, [companyToken]);
 

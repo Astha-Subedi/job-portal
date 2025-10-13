@@ -46,7 +46,7 @@ const RecruiterLogin = () => {
         formData.append("image", image);
 
         const { data } = await axios.post(
-          backendUrl + "/api/company/register",
+          backendUrl + "/api/register",
           formData
         );
 
@@ -70,7 +70,7 @@ const RecruiterLogin = () => {
     return () => {
       document.body.style.overflow = "unset";
     };
-  });
+  }, []);
 
   return (
     <div className="absolute top-0 left-0 right-0 bottom-0 backdrop-blur-sm flex items-center justify-center p-4">
@@ -164,7 +164,7 @@ const RecruiterLogin = () => {
         )}
         {state === "Login" && (
           <p className="text-sm text-blue-600 mt-4 cursor-pointer">
-           <Link></Link> 
+            forgot password
           </p>
         )}
 
@@ -183,16 +183,14 @@ const RecruiterLogin = () => {
         {state === "Login" ? (
           <p>
             Don't have an account?{" "}
-            <span className="text-blue-600" onClick={() => setState("Login")}>
-              {" "}
-              Sign up
+            <span className="text-blue-600" onClick={() => setState("Sign Up")}>
+              sign up
             </span>
           </p>
         ) : (
           <p>
             Already have an account?
-            <span className="text-blue-600" onClick={() => setState("Sing Up")}>
-              {" "}
+            <span className="text-blue-600" onClick={() => setState("Login")}>
               Login
             </span>{" "}
           </p>
